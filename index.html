@@ -14,6 +14,7 @@
   .msg { max-width:80%; padding:.55rem .9rem; border-radius:1.1rem; white-space:pre-wrap; overflow-wrap:anywhere; }
   .model { align-self:flex-start; background:var(--me); border-bottom-left-radius:.25rem; }
   .user { align-self:flex-end; background:var(--her); color:#fff; border-bottom-right-radius:.25rem; }
+  .sticker { display:block; width:8rem; max-width:100%; border-radius:.8rem; }
   form { display:flex; gap:.5rem; padding:1rem; }
   input, button { font:inherit; border:0; border-radius:2rem; padding:.7rem 1rem; }
   input { flex:1; min-width:0; background:var(--me); color:var(--ink); }
@@ -35,6 +36,21 @@
   const button = form.querySelector("button");
   const history = [];
   let passcode = "";
+  const STICKERS = ["hug", "kiss", "iloveyou", "goodnight", "goodmorning", "missyou", "mine", "perfect", "cheekkiss", "please", "sorry", "takecare", "needyou", "bemine", "sitting", "forever", "hoodies", "together", "haha", "shh", "mykiss", "cuddle", "peek", "loveyou"];
+
+  function fill(el, raw) {
+    const names = [...raw.matchAll(/\[(\w+)\]/g)].map(m => m[1]).filter(n => STICKERS.includes(n));
+    el.textContent = raw.replace(/\[(\w+)\]/g, (tag, n) => STICKERS.includes(n) ? "" : tag).trim();
+    for (const n of names.slice(0, 1)) {
+      const img = document.createElement("img");
+      img.className = "sticker";
+      img.alt = n + " sticker";
+      img.onload = () => chat.scrollTop = chat.scrollHeight;
+      img.onerror = () => { img.remove(); if (!el.textContent) el.textContent = "🤍"; };
+      img.src = "stickers/" + n + ".png";
+      el.append(img);
+    }
+  }
 
   function show(role, text) {
     const el = document.createElement("div");
@@ -71,7 +87,7 @@
         if (res.status === 401) passcode = "";
         throw new Error(data.error);
       }
-      bubble.textContent = data.text;
+      fill(bubble, data.text);
       history.push({ role: "model", text: data.text });
     } catch (err) {
       history.pop();
