@@ -49,11 +49,20 @@
     form { width:calc(100% - 1.2rem); }
     footer { padding-top:.35rem; font-size:.7rem; }
   }
+  .msg { touch-action:pan-y; }
+  #chat { overflow-x:hidden; }
+  .msg, .msg img { user-select:none; -webkit-user-select:none; -webkit-user-drag:none; -webkit-touch-callout:none; }
+  .quote { font-size:.8rem; line-height:1.4; opacity:.7; border-left:3px solid #a98bff; padding-left:.5rem; margin-bottom:.3rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:16rem; }
+  #replying { display:none; align-items:center; gap:.5rem; width:calc(100% - 1.2rem); max-width:46rem; margin:0 auto; }
+  #replying.on { display:flex; }
+  #replying .quote { flex:1; max-width:none; margin:0; }
+  #replying button { width:2rem; height:2rem; background:var(--soft); }
 </style>
 </head>
 <body>
 <h1>Mini me 💌</h1>
 <div id="chat" aria-live="polite"></div>
+<div id="replying"><div class="quote"></div><button type="button" aria-label="Cancel reply">×</button></div>
 <form id="form">
   <input id="text" placeholder="Message Mini me" autocomplete="off" required>
   <button aria-label="Send">↑</button>
@@ -76,6 +85,7 @@
       const img = document.createElement("img");
       img.className = "sticker";
       img.alt = n + " sticker";
+      img.dataset.name = n;
       img.onload = () => chat.scrollTop = chat.scrollHeight;
       img.onerror = () => { img.remove(); if (!el.textContent) el.textContent = "🤍"; };
       img.src = n + ".png";
@@ -95,6 +105,56 @@
 
   window.visualViewport?.addEventListener("resize", () => chat.scrollTop = chat.scrollHeight);
 
+  // Swipe right on a message or sticker to reply to it
+  const bar = document.getElementById("replying");
+  let target = "", drag = null;
+
+  function setReply(value) {
+    target = value;
+    bar.classList.toggle("on", !!value);
+    bar.querySelector(".quote").textContent = value;
+  }
+  bar.querySelector("button").onclick = () => setReply("");
+
+  function quoteOf(el, hit) {
+    const img = hit.closest("img") || el.querySelector("img");
+    const words = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
+    return hit.closest("img") || !words ? (img ? img.dataset.name + " sticker" : "") : words.slice(0, 80);
+  }
+
+  function addQuote(el, text) {
+    const q = document.createElement("div");
+    q.className = "quote";
+    q.textContent = text;
+    el.prepend(q);
+  }
+
+  chat.addEventListener("pointerdown", e => {
+    const el = e.target.closest(".msg");
+    if (el && !el.classList.contains("typing")) drag = { el, hit: e.target, x: e.clientX, y: e.clientY, dx: 0 };
+  });
+  chat.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) return;
+    drag.dx = Math.max(0, Math.min(dx, 80));
+    drag.el.style.translate = drag.dx + "px";
+  });
+  function endDrag(e) {
+    if (!drag) return;
+    const { el, hit, dx } = drag;
+    drag = null;
+    el.style.transition = "translate .2s";
+    el.style.translate = "0px";
+    setTimeout(() => el.style.transition = "", 220);
+    if (dx > 50 && e.type === "pointerup") {
+      const q = quoteOf(el, hit);
+      if (q) { setReply(q); input.focus(); }
+    }
+  }
+  chat.addEventListener("pointerup", endDrag);
+  chat.addEventListener("pointercancel", endDrag);
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = input.value.trim();
@@ -105,8 +165,11 @@
       show("model", "Okay, now say hi 😊");
       return;
     }
-    show("user", text);
-    history.push({ role: "user", text });
+    const mine = show("user", text);
+    const quoted = target;
+    if (quoted) addQuote(mine, quoted);
+    setReply("");
+    history.push({ role: "user", text: quoted ? `(replying to "${quoted}") ${text}` : text });
     button.disabled = true;
     const bubble = show("model", "typing…");
     bubble.classList.add("typing");
@@ -121,7 +184,9 @@
         if (res.status === 401) passcode = "";
         throw new Error(data.error);
       }
-      fill(bubble, data.text);
+      const wantsQuote = /\[reply\]/i.test(data.text);
+      fill(bubble, data.text.replace(/\[reply\]/gi, "").replace(/^\s*\(replying to "[^"]*"\)/i, ""));
+      if (wantsQuote) addQuote(bubble, text.slice(0, 80));
       history.push({ role: "model", text: data.text });
     } catch (err) {
       history.pop();
