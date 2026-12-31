@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini me</title>
+<style>
+  :root { --bg:#eef1fb; --ink:#1d2140; --me:#fff; --her:#4a43c9; color-scheme:light dark; }
+  @media (prefers-color-scheme:dark) { :root { --bg:#15172b; --ink:#eceefe; --me:#252845; --her:#5b54dc; } }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100dvh; display:flex; flex-direction:column; max-width:34rem; margin-inline:auto; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,sans-serif; }
+  h1 { font-size:1.2rem; margin:0; padding:1rem; text-align:center; }
+  #chat { flex:1; overflow-y:auto; padding:0 1rem; display:flex; flex-direction:column; gap:.5rem; }
+  .msg { max-width:80%; padding:.55rem .9rem; border-radius:1.1rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .model { align-self:flex-start; background:var(--me); border-bottom-left-radius:.25rem; }
+  .user { align-self:flex-end; background:var(--her); color:#fff; border-bottom-right-radius:.25rem; }
+  form { display:flex; gap:.5rem; padding:1rem; }
+  input, button { font:inherit; border:0; border-radius:2rem; padding:.7rem 1rem; }
+  input { flex:1; min-width:0; background:var(--me); color:var(--ink); }
+  button { background:var(--her); color:#fff; }
+</style>
+</head>
+<body>
+<h1>Mini me 💌</h1>
+<div id="chat" aria-live="polite"></div>
+<form id="form">
+  <input id="text" placeholder="Type a message" autocomplete="off" required>
+  <button>Send</button>
+</form>
+<script>
+  const WORKER_URL = "https://minime.baap21560.workers.dev/";
+  const chat = document.getElementById("chat");
+  const form = document.getElementById("form");
+  const input = document.getElementById("text");
+  const button = form.querySelector("button");
+  const history = [];
+  let passcode = "";
+
+  function show(role, text) {
+    const el = document.createElement("div");
+    el.className = "msg " + role;
+    el.textContent = text;
+    chat.append(el);
+    chat.scrollTop = chat.scrollHeight;
+    return el;
+  }
+  show("model", "Hi! First, type our secret passcode.");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    if (!passcode) {
+      passcode = text;
+      show("model", "Okay, now say hi 😊");
+      return;
+    }
+    show("user", text);
+    history.push({ role: "user", text });
+    button.disabled = true;
+    const bubble = show("model", "typing…");
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode, messages: history.slice(-19) })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 401) passcode = "";
+        throw new Error(data.error);
+      }
+      bubble.textContent = data.text;
+      history.push({ role: "model", text: data.text });
+    } catch (err) {
+      history.pop();
+      bubble.textContent = "Couldn’t send: " + err.message;
+    }
+    button.disabled = false;
+  });
+</script>
+</body>
+</html>
