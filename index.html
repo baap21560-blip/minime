@@ -39,15 +39,15 @@
   const STICKERS = ["hug", "kiss", "iloveyou", "goodnight", "goodmorning", "missyou", "mine", "perfect", "cheekkiss", "please", "sorry", "takecare", "needyou", "bemine", "sitting", "forever", "hoodies", "together", "haha", "shh", "mykiss", "cuddle", "peek", "loveyou"];
 
   function fill(el, raw) {
-    const names = [...raw.matchAll(/\[(\w+)\]/g)].map(m => m[1]).filter(n => STICKERS.includes(n));
-    el.textContent = raw.replace(/\[(\w+)\]/g, (tag, n) => STICKERS.includes(n) ? "" : tag).trim();
+    const names = [...raw.matchAll(/\[(\w+)\]/g)].map(m => m[1] === "love" ? "loveyou" : m[1]).filter(n => STICKERS.includes(n));
+    el.textContent = raw.replace(/\[\w+\]/g, "").trim() || (names.length ? "" : "🤍");
     for (const n of names.slice(0, 1)) {
       const img = document.createElement("img");
       img.className = "sticker";
       img.alt = n + " sticker";
       img.onload = () => chat.scrollTop = chat.scrollHeight;
       img.onerror = () => { img.remove(); if (!el.textContent) el.textContent = "🤍"; };
-      img.src = "stickers/" + n + ".png";
+      img.src = n + ".png";
       el.append(img);
     }
   }
