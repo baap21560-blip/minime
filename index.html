@@ -462,7 +462,7 @@
     <input id="text" type="text" placeholder="Message Mini me…" autocomplete="off" required>
     <button aria-label="Send">↑</button>
   </form>
-  <footer>Mini me is a bot. Your chats are saved, and the real one can read them.</footer>
+  <footer>Mini me is a bot. Your chats are saved, and the real one can read them. He gets an email when you open this.</footer>
 </div>
 
 <div id="lock" role="dialog" aria-modal="true" aria-labelledby="locktitle">
@@ -568,7 +568,7 @@
       const res = await fetch(WORKER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ passcode, messages: [opener], hidden: true })
+        body: JSON.stringify({ passcode, messages: [opener], hidden: true, opened: true })
       });
       const data = await res.json();
       if (res.status === 401) {
