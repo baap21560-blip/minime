@@ -3,71 +3,477 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#09070f">
 <title>Mini me</title>
 <style>
-  :root { --bg:#000; --ink:#ececec; --soft:#1f1f1f; --line:#333; --mute:#999; color-scheme:dark; }
-  * { box-sizing:border-box; }
-  body { margin:0; height:100dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
-  h1 { font-size:1.1rem; font-weight:600; margin:0; padding:.8rem 1.2rem; }
-  #chat { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:1.4rem; padding:1rem max(1rem, calc((100% - 46rem) / 2)); }
-  .msg { flex-shrink:0; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .user { align-self:flex-end; max-width:75%; background:var(--soft); padding:.55rem 1rem; border-radius:1.4rem; }
-  .model { position:relative; align-self:stretch; padding-left:2.7rem; min-height:2rem; padding-top:.15rem; }
-  .model::before { content:"💌"; position:absolute; left:0; top:0; width:2rem; height:2rem; border:1px solid var(--line); border-radius:50%; display:grid; place-items:center; font-size:.9rem; }
-  .sticker { display:block; width:9rem; max-width:100%; margin-top:.4rem; }
-  form { display:flex; gap:.5rem; align-items:center; width:calc(100% - 2rem); max-width:46rem; margin:.5rem auto 0; padding:.45rem .45rem .45rem 1.2rem; background:var(--bg); border:1px solid var(--line); border-radius:2rem; box-shadow:0 2px 12px #0001; }
-  input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--ink); font:inherit; }
-  form:focus-within { border-color:var(--mute); }
-  button { width:2.5rem; height:2.5rem; flex-shrink:0; border:0; border-radius:50%; background:var(--ink); color:var(--bg); font-size:1.2rem; cursor:pointer; }
-  button:disabled { opacity:.35; }
-  footer { text-align:center; font-size:.75rem; color:var(--mute); padding:.5rem 1rem calc(.5rem + env(safe-area-inset-bottom)); }
-  body { background:radial-gradient(60rem 40rem at 0% 0%, #3b1d6e66, transparent 60%), radial-gradient(50rem 40rem at 100% 100%, #8a1f5c55, transparent 60%), #000; }
-  h1 { background:#ffffff08; border-bottom:1px solid #ffffff14; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); letter-spacing:.02em; }
-  .msg { animation:rise .35s cubic-bezier(.2,.8,.2,1) both; }
-  .user { background:linear-gradient(135deg,#7c4dffcc,#d6408acc); color:#fff; border:1px solid #ffffff2e; box-shadow:0 6px 20px #7c4dff33; }
-  .model::before { background:linear-gradient(135deg,#ffffff24,#ffffff08); border-color:#ffffff2e; }
-  form { background:#ffffff0f; border-color:#ffffff24; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 8px 32px #0008; transition:border-color .25s, box-shadow .25s; }
-  form:focus-within { border-color:#a98bff; box-shadow:0 0 0 3px #7c4dff40; }
-  button { background:linear-gradient(135deg,#7c4dff,#d6408a); color:#fff; transition:transform .15s, filter .2s; }
-  button:hover { filter:brightness(1.15); transform:scale(1.06); }
-  button:active { transform:scale(.92); }
-  .typing { color:var(--mute); animation:pulse 1s ease-in-out infinite alternate; }
-  .sticker { animation:pop .4s cubic-bezier(.3,1.5,.5,1) both; }
-  @keyframes rise { from { opacity:0; transform:translateY(10px); } }
-  @keyframes pop { from { opacity:0; transform:scale(.6); } }
-  @keyframes pulse { to { opacity:.3; } }
-  @media (prefers-reduced-motion:reduce) { *, .msg, .sticker, .typing { animation:none !important; transition:none !important; } }
-  h1 { padding-top:calc(.8rem + env(safe-area-inset-top)); text-align:center; }
-  #chat { overscroll-behavior:contain; min-height:0; }
-  input { font-size:16px; }
-  button { touch-action:manipulation; width:2.75rem; height:2.75rem; }
-  @media (max-width:600px) {
-    #chat { gap:1rem; padding:1rem .8rem; }
-    .user { max-width:85%; }
-    .sticker { width:min(10rem, 55vw); }
-    form { width:calc(100% - 1.2rem); }
-    footer { padding-top:.35rem; font-size:.7rem; }
+  :root {
+    --bg: #09070f;
+    --ink: #f4f2f8;
+    --soft: rgba(255, 255, 255, 0.08);
+    --soft-strong: rgba(255, 255, 255, 0.14);
+    --line: rgba(255, 255, 255, 0.12);
+    --mute: #9e96b2;
+    --accent-1: #8b5cf6;
+    --accent-2: #ec4899;
+    --glow: rgba(139, 92, 246, 0.35);
+    color-scheme: dark;
   }
-  .msg { touch-action:pan-y; }
-  #chat { overflow-x:hidden; }
-  .msg, .msg img { user-select:none; -webkit-user-select:none; -webkit-user-drag:none; -webkit-touch-callout:none; }
-  .quote { font-size:.8rem; line-height:1.4; opacity:.7; border-left:3px solid #a98bff; padding-left:.5rem; margin-bottom:.3rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:16rem; }
-  #replying { display:none; align-items:center; gap:.5rem; width:calc(100% - 1.2rem); max-width:46rem; margin:0 auto; }
-  #replying.on { display:flex; }
-  #replying .quote { flex:1; max-width:none; margin:0; }
-  #replying button { width:2rem; height:2rem; background:var(--soft); }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15.5px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Ambient animated background orbs */
+  body::before,
+  body::after {
+    content: "";
+    position: fixed;
+    width: 48vmax;
+    height: 48vmax;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: 0.42;
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  body::before {
+    top: -18vmax;
+    left: -14vmax;
+    background: radial-gradient(circle, #6d28d9, transparent 70%);
+  }
+  body::after {
+    bottom: -18vmax;
+    right: -14vmax;
+    background: radial-gradient(circle, #db2777, transparent 70%);
+    animation-duration: 22s;
+    animation-direction: alternate-reverse;
+  }
+
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: calc(0.85rem + env(safe-area-inset-top)) 1.2rem 0.85rem;
+    background: rgba(12, 9, 20, 0.62);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+  }
+
+  .header-avatar {
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.95rem;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(236, 72, 153, 0.35));
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 0 18px rgba(139, 92, 246, 0.35);
+  }
+
+  .header-meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+
+  h1 {
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    margin: 0;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    color: var(--mute);
+  }
+
+  .status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px #34d399;
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+
+  #chat {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+    padding: 1.25rem max(1rem, calc((100% - 46rem) / 2)) 1.5rem;
+  }
+
+  #chat::-webkit-scrollbar {
+    width: 6px;
+  }
+  #chat::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  #chat::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+  }
+  #chat::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .msg {
+    position: relative;
+    flex-shrink: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    will-change: transform, opacity;
+  }
+
+  .user {
+    align-self: flex-end;
+    max-width: 78%;
+    padding: 0.65rem 1.05rem;
+    border-radius: 1.35rem 1.35rem 0.35rem 1.35rem;
+    background: linear-gradient(135deg, #7c3aed, #db2777);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 24px rgba(124, 58, 237, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    animation: riseUser 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .model {
+    align-self: flex-start;
+    max-width: 82%;
+    margin-left: 2.55rem;
+    padding: 0.65rem 1.05rem;
+    border-radius: 0.35rem 1.35rem 1.35rem 1.35rem;
+    background: rgba(255, 255, 255, 0.065);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    animation: riseModel 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .model::before {
+    content: "💌";
+    position: absolute;
+    left: -2.55rem;
+    top: 0;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.9rem;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  }
+
+  .sticker {
+    display: block;
+    width: 9.25rem;
+    max-width: 100%;
+    margin-top: 0.45rem;
+    border-radius: 0.75rem;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+    animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    -webkit-user-drag: none;
+  }
+
+  .quote {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.78);
+    background: rgba(0, 0, 0, 0.18);
+    border-left: 2.5px solid #c084fc;
+    border-radius: 0.35rem;
+    padding: 0.28rem 0.55rem;
+    margin-bottom: 0.4rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 18rem;
+  }
+
+  /* Animated 3-dot typing indicator */
+  .typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.8rem 1.05rem;
+  }
+  .dot {
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    background: #d8c8ff;
+    opacity: 0.4;
+    animation: bounce 1.3s ease-in-out infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.16s; }
+  .dot:nth-child(3) { animation-delay: 0.32s; }
+
+  /* Reply preview bar */
+  #replying {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: calc(100% - 2rem);
+    max-width: 46rem;
+    margin: 0 auto 0;
+    padding: 0 0.6rem 0 0.85rem;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid transparent;
+    border-radius: 1rem;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    transform: translateY(8px);
+    transition: max-height 0.28s ease, opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s ease, margin 0.28s ease, border-color 0.24s ease;
+  }
+  #replying.on {
+    max-height: 3.6rem;
+    opacity: 1;
+    pointer-events: auto;
+    padding: 0.45rem 0.5rem 0.45rem 0.8rem;
+    margin-bottom: 0.45rem;
+    border-color: var(--line);
+    transform: translateY(0);
+  }
+  #replying .quote {
+    flex: 1;
+    max-width: none;
+    margin: 0;
+    background: transparent;
+    padding: 0.1rem 0 0.1rem 0.55rem;
+  }
+  #replying button {
+    width: 1.85rem;
+    height: 1.85rem;
+    font-size: 1.1rem;
+    background: var(--soft-strong);
+    color: var(--ink);
+    box-shadow: none;
+  }
+
+  /* Composer */
+  .composer-wrap {
+    position: relative;
+    z-index: 10;
+    padding: 0.25rem 0 calc(0.55rem + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, rgba(9, 7, 15, 0.85) 55%, transparent);
+  }
+
+  form {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    width: calc(100% - 2rem);
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 0.4rem 0.4rem 0.4rem 1.25rem;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  }
+
+  form:focus-within {
+    background: rgba(255, 255, 255, 0.095);
+    border-color: rgba(168, 139, 250, 0.75);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22), 0 12px 36px rgba(0, 0, 0, 0.5);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+  }
+
+  input::placeholder {
+    color: rgba(255, 255, 255, 0.42);
+  }
+
+  button {
+    width: 2.6rem;
+    height: 2.6rem;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.42);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease, opacity 0.2s ease;
+  }
+
+  button:hover:not(:disabled) {
+    filter: brightness(1.12);
+    transform: translateY(-1px) scale(1.04);
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.91);
+  }
+  button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 0.71rem;
+    color: var(--mute);
+    opacity: 0.8;
+    padding: 0.45rem 1rem 0;
+  }
+
+  /* Keyframes */
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(6vmax, 4vmax) scale(1.12); }
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(0.86); }
+  }
+  @keyframes riseUser {
+    from { opacity: 0; transform: translateY(12px) translateX(8px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) translateX(0) scale(1); }
+  }
+  @keyframes riseModel {
+    from { opacity: 0; transform: translateY(12px) translateX(-8px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) translateX(0) scale(1); }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.62) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  @media (max-width: 600px) {
+    #chat { gap: 0.9rem; padding: 1rem 0.85rem 1.2rem; }
+    .user { max-width: 85%; }
+    .model { max-width: 82%; margin-left: 2.35rem; }
+    .model::before { left: -2.35rem; width: 1.85rem; height: 1.85rem; font-size: 0.82rem; }
+    .sticker { width: min(10rem, 54vw); }
+    form, #replying { width: calc(100% - 1.2rem); }
+    footer { font-size: 0.68rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* Password popup */
+  #lock { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: rgba(5, 3, 10, 0.65); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  #lock[hidden], #error[hidden] { display: none; }
+  #lock form { flex-direction: column; align-items: stretch; gap: 0.8rem; max-width: 20rem; padding: 1.6rem 1.4rem; background: #171221; border-radius: 1.5rem; text-align: center; animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  #lock h2 { margin: 0; font-size: 1.1rem; }
+  #pass { flex: none; text-align: center; padding: 0.6rem 1rem; background: var(--soft); border-radius: 999px; }
+  #lock button { width: 100%; border-radius: 999px; font-size: 1rem; }
+  #error { margin: 0; color: #ff8fab; font-size: 0.85rem; }
+
+  /* Changeable profile picture */
+  button.header-avatar { width: 2.4rem; height: 2.4rem; padding: 0; cursor: pointer; }
+  .has-avatar .header-avatar { background: var(--avatar) center / cover; font-size: 0; }
+  .has-avatar .model::before { content: ""; background: var(--avatar) center / cover; }
+  #resetAvatar { position: absolute; right: 0.8rem; width: auto; height: auto; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.72rem; background: var(--soft); box-shadow: none; }
+  #resetAvatar[hidden] { display: none; }
 </style>
 </head>
 <body>
-<h1>Mini me 💌</h1>
+<header>
+  <button type="button" class="header-avatar" id="avatar" aria-label="Change profile picture" title="Change profile picture">💌</button>
+  <input type="file" id="avatarFile" accept="image/*" hidden>
+  <div class="header-meta">
+    <h1>Mini me</h1>
+    <div class="status">Online</div>
+  </div>
+  <button type="button" id="resetAvatar" hidden>Reset photo</button>
+</header>
+
 <div id="chat" aria-live="polite"></div>
-<div id="replying"><div class="quote"></div><button type="button" aria-label="Cancel reply">×</button></div>
-<form id="form">
-  <input id="text" placeholder="Message Mini me" autocomplete="off" required>
-  <button aria-label="Send">↑</button>
-</form>
-<footer>Mini me is a bot. Your chats are saved, and the real one can read them.</footer>
+
+<div class="composer-wrap">
+  <div id="replying">
+    <div class="quote"></div>
+    <button type="button" aria-label="Cancel reply">×</button>
+  </div>
+  <form id="form">
+    <input id="text" type="text" placeholder="Message Mini me…" autocomplete="off" required>
+    <button aria-label="Send">↑</button>
+  </form>
+  <footer>Mini me is a bot. Your chats are saved, and the real one can read them.</footer>
+</div>
+
+<div id="lock" role="dialog" aria-modal="true" aria-labelledby="locktitle">
+  <form id="lockform">
+    <h2 id="locktitle">🔒 Our secret passcode</h2>
+    <input type="password" id="pass" placeholder="Type it here" autocomplete="off" required autofocus>
+    <p id="error" role="alert" hidden></p>
+    <button>Open 💌</button>
+  </form>
+</div>
+
 <script>
   const WORKER_URL = "https://minime.baap21560.workers.dev/";
   const chat = document.getElementById("chat");
@@ -76,21 +482,34 @@
   const button = form.querySelector("button");
   const history = [];
   let passcode = "";
-  const STICKERS = ["hug", "kiss", "iloveyou", "goodnight", "goodmorning", "missyou", "mine", "perfect", "cheekkiss", "please", "sorry", "takecare", "needyou", "bemine", "sitting", "forever", "hoodies", "together", "haha", "shh", "mykiss", "cuddle", "peek", "loveyou"];
+
+  const STICKERS = ["iloveyou", "mine", "mygirl", "kiss", "hug", "staywithme", "goodmorning", "goodnight", "missyou", "needyou", "comehere", "please", "sorry", "takecare", "behappy", "perfect", "alwayshere", "everything", "cuddle", "socute", "imyours", "dontcry", "igotyou", "misssomuch", "myworld", "cantlive", "special", "shh", "ilikeyou", "marryme", "mylove", "forever", "sweetdreams", "greatday", "illwait", "best", "jealous", "beautiful", "canwe", "nocompare", "loveyoumost", "comeonline", "talktome", "dontgo", "illbethere", "goodluck", "youdidit", "proud", "youcandoit", "willbeokay", "itsokay", "areyouokay", "imhere", "enough", "letseat", "sleepnow", "haha", "aww", "cute", "adorable", "really", "thatsyou", "mineforever", "nofights", "promise", "forgive", "onemorekiss", "completeme", "thinkingofyou", "baby", "myeverything", "lucky", "happy", "loveyoumore", "foreveralways", "youandme", "ichooseyou", "myheart", "myheartgirl", "neverletgo", "loveyou", "cheekkiss", "bemine", "sitting", "hoodies", "together", "mykiss", "peek"];
+
+  function scrollToBottom() {
+    requestAnimationFrame(() => {
+      chat.scrollTo({ top: chat.scrollHeight, behavior: "smooth" });
+    });
+  }
 
   function fill(el, raw) {
-    const names = [...raw.matchAll(/\[(\w+)\]/g)].map(m => m[1] === "love" ? "loveyou" : m[1]).filter(n => STICKERS.includes(n));
+    const names = [...raw.matchAll(/\[(\w+)\]/g)]
+      .map(m => m[1] === "love" ? "loveyou" : m[1])
+      .filter(n => STICKERS.includes(n));
     el.textContent = raw.replace(/\[\w+\]/g, "").trim() || (names.length ? "" : "🤍");
     for (const n of names.slice(0, 1)) {
       const img = document.createElement("img");
       img.className = "sticker";
       img.alt = n + " sticker";
       img.dataset.name = n;
-      img.onload = () => chat.scrollTop = chat.scrollHeight;
-      img.onerror = () => { img.remove(); if (!el.textContent) el.textContent = "🤍"; };
+      img.onload = scrollToBottom;
+      img.onerror = () => {
+        img.remove();
+        if (!el.textContent) el.textContent = "🤍";
+      };
       img.src = n + ".png";
       el.append(img);
     }
+    scrollToBottom();
   }
 
   function show(role, text) {
@@ -98,12 +517,126 @@
     el.className = "msg " + role;
     el.textContent = text;
     chat.append(el);
-    chat.scrollTop = chat.scrollHeight;
+    scrollToBottom();
     return el;
   }
-  show("model", "Hi! First, type our secret passcode.");
 
-  window.visualViewport?.addEventListener("resize", () => chat.scrollTop = chat.scrollHeight);
+  function showTyping() {
+    const el = document.createElement("div");
+    el.className = "msg model typing";
+    el.setAttribute("aria-label", "Typing");
+    el.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+    chat.append(el);
+    scrollToBottom();
+    return el;
+  }
+
+  const lock = document.getElementById("lock");
+  const pass = document.getElementById("pass");
+  const error = document.getElementById("error");
+  const behind = [...document.body.children].filter(el => el !== lock && el.tagName !== "SCRIPT");
+  let greeted = false;
+
+  function setLocked(locked, message = "") {
+    lock.hidden = !locked;
+    behind.forEach(el => el.inert = locked);
+    error.textContent = message;
+    error.hidden = !message;
+    pass.value = "";
+    (locked ? pass : input).focus();
+  }
+
+  document.getElementById("lockform").addEventListener("submit", e => {
+    e.preventDefault();
+    const value = pass.value.trim();
+    if (!value) return;
+    passcode = value;
+    setLocked(false);
+    if (!greeted) greet();
+  });
+
+  // The bot sends the first message. This also checks the passcode right away.
+  async function greet() {
+    const hour = new Date().getHours();
+    const time = hour < 5 ? "late night" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : hour < 21 ? "evening" : "night";
+    const moods = ["say you missed me", "ask how my day is going", "ask if I have eaten", "say something sweet", "ask what I am doing", "tell me you were waiting for me"];
+    const mood = moods[Math.floor(Math.random() * moods.length)];
+    const opener = { role: "user", text: `(I just opened the chat, it is ${time}. Text me first: ${mood}. Use fresh words. Be soft and gentle, never bossy, no orders, no teasing about fights.)` };
+    button.disabled = true;
+    const bubble = showTyping();
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode, messages: [opener], hidden: true })
+      });
+      const data = await res.json();
+      if (res.status === 401) {
+        bubble.remove();
+        passcode = "";
+        button.disabled = false;
+        setLocked(true, "Wrong passcode, try again.");
+        return;
+      }
+      if (!res.ok) throw new Error(data.error);
+      bubble.classList.remove("typing");
+      fill(bubble, data.text.replace(/\[reply\]/gi, ""));
+      history.push(opener, { role: "model", text: data.text });
+    } catch (err) {
+      bubble.classList.remove("typing");
+      bubble.textContent = "Hi! 🤍";
+    }
+    greeted = true;
+    button.disabled = false;
+    input.focus();
+  }
+
+  // Profile picture (saved on this device)
+  const avatarFile = document.getElementById("avatarFile");
+  const resetAvatar = document.getElementById("resetAvatar");
+  const AVATAR_KEY = "minime-avatar";
+
+  function setAvatar(url) {
+    if (url) document.documentElement.style.setProperty("--avatar", `url("${url}")`);
+    document.body.classList.toggle("has-avatar", !!url);
+    resetAvatar.hidden = !url;
+  }
+
+  document.getElementById("avatar").onclick = () => avatarFile.click();
+
+  resetAvatar.onclick = () => {
+    try { localStorage.removeItem(AVATAR_KEY); } catch {}
+    setAvatar("");
+  };
+
+  avatarFile.onchange = () => {
+    const file = avatarFile.files[0];
+    avatarFile.value = "";
+    if (!file) return;
+    const temp = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      // Crop the middle square and shrink it
+      const side = Math.min(img.width, img.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 256;
+      canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+      const url = canvas.toDataURL("image/jpeg", 0.85);
+      URL.revokeObjectURL(temp);
+      setAvatar(url);
+      try { localStorage.setItem(AVATAR_KEY, url); }
+      catch { alert("Couldn’t save the picture, so it will be gone after a reload."); }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(temp);
+      alert("Couldn’t open that picture. Try a JPG or PNG.");
+    };
+    img.src = temp;
+  };
+
+  try { setAvatar(localStorage.getItem(AVATAR_KEY) || ""); } catch {}
+
+  window.visualViewport?.addEventListener("resize", scrollToBottom);
 
   // Swipe right on a message or sticker to reply to it
   const bar = document.getElementById("replying");
@@ -112,14 +645,20 @@
   function setReply(value) {
     target = value;
     bar.classList.toggle("on", !!value);
-    bar.querySelector(".quote").textContent = value;
+    if (value) bar.querySelector(".quote").textContent = value;
   }
   bar.querySelector("button").onclick = () => setReply("");
 
   function quoteOf(el, hit) {
     const img = hit.closest("img") || el.querySelector("img");
-    const words = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
-    return hit.closest("img") || !words ? (img ? img.dataset.name + " sticker" : "") : words.slice(0, 80);
+    const words = [...el.childNodes]
+      .filter(n => n.nodeType === 3)
+      .map(n => n.textContent)
+      .join("")
+      .trim();
+    return hit.closest("img") || !words
+      ? (img ? img.dataset.name + " sticker" : "")
+      : words.slice(0, 80);
   }
 
   function addQuote(el, text) {
@@ -131,48 +670,103 @@
 
   chat.addEventListener("pointerdown", e => {
     const el = e.target.closest(".msg");
-    if (el && !el.classList.contains("typing")) drag = { el, hit: e.target, x: e.clientX, y: e.clientY, dx: 0 };
+    if (el && !el.classList.contains("typing")) {
+      drag = { el, hit: e.target, x: e.clientX, y: e.clientY, dx: 0 };
+    }
   });
+
   chat.addEventListener("pointermove", e => {
     if (!drag) return;
     const dx = e.clientX - drag.x;
     if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) return;
-    drag.dx = Math.max(0, Math.min(dx, 80));
-    drag.el.style.translate = drag.dx + "px";
+    drag.dx = Math.max(0, Math.min(dx, 76));
+    drag.el.style.transform = `translateX(${drag.dx}px)`;
   });
+
   function endDrag(e) {
     if (!drag) return;
     const { el, hit, dx } = drag;
     drag = null;
-    el.style.transition = "translate .2s";
-    el.style.translate = "0px";
-    setTimeout(() => el.style.transition = "", 220);
-    if (dx > 50 && e.type === "pointerup") {
+    el.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
+    el.style.transform = "translateX(0px)";
+    setTimeout(() => {
+      el.style.transition = "";
+      el.style.transform = "";
+    }, 300);
+    if (dx > 46 && e.type === "pointerup") {
       const q = quoteOf(el, hit);
-      if (q) { setReply(q); input.focus(); }
+      if (q) {
+        setReply(q);
+        input.focus();
+      }
     }
   }
+
   chat.addEventListener("pointerup", endDrag);
   chat.addEventListener("pointercancel", endDrag);
+
+  // Follow-ups when she is upset and has gone quiet
+  const UPSET = /baat\s*(nhi|nahi|nai)|(nhi|nahi|nai)\s*(kr|kar)\w*\s*(rhi\s*|rahi\s*)?baat|gussa|naraz|naraaz|rehne\s*d|chod\s*(do|de)|mera\s*(nhi|nahi)|\bja+\s*!|\bhate\b/i;
+  const GAPS = [20000, 40000, 90000]; // wait before each follow-up, in milliseconds
+  let nudgeTimer, nudgeRound = 0;
+
+  function stopNudges() {
+    clearTimeout(nudgeTimer);
+    nudgeRound++; // also throws away a follow-up that is still loading
+    chat.querySelector(".nudging")?.remove();
+  }
+
+  function scheduleNudge(count, round) {
+    if (count >= GAPS.length || document.hidden) return;
+    nudgeTimer = setTimeout(() => nudge(count, round), GAPS[count]);
+  }
+
+  async function nudge(count, round) {
+    const last = count === GAPS.length - 1;
+    const note = {
+      role: "user",
+      text: `(She has not replied. Send one short, soft, new message to make it up to her. No orders, no guilt, do not repeat yourself.${last ? " This is your last one: say you will wait whenever she is ready." : ""})`
+    };
+    const bubble = showTyping();
+    bubble.classList.add("nudging");
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode, messages: [...history, note].slice(-19), hidden: true })
+      });
+      const data = await res.json();
+      if (round !== nudgeRound) return;
+      if (!res.ok) throw new Error(data.error);
+      bubble.classList.remove("typing", "nudging");
+      fill(bubble, data.text.replace(/\[reply\]/gi, ""));
+      history[history.length - 1].text += "\n" + data.text;
+      scheduleNudge(count + 1, round);
+    } catch (err) {
+      bubble.remove();
+    }
+  }
+
+  input.addEventListener("input", stopNudges);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopNudges(); });
+  window.addEventListener("pagehide", stopNudges);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = input.value.trim();
-    if (!text) return;
+    if (!text || !passcode) return;
+    stopNudges();
     input.value = "";
-    if (!passcode) {
-      passcode = text;
-      show("model", "Okay, now say hi 😊");
-      return;
-    }
+
     const mine = show("user", text);
     const quoted = target;
     if (quoted) addQuote(mine, quoted);
     setReply("");
+
     history.push({ role: "user", text: quoted ? `(replying to "${quoted}") ${text}` : text });
     button.disabled = true;
-    const bubble = show("model", "typing…");
-    bubble.classList.add("typing");
+
+    const bubble = showTyping();
     try {
       const res = await fetch(WORKER_URL, {
         method: "POST",
@@ -180,21 +774,35 @@
         body: JSON.stringify({ passcode, messages: history.slice(-19) })
       });
       const data = await res.json();
-      if (!res.ok) {
-        if (res.status === 401) passcode = "";
-        throw new Error(data.error);
+      if (res.status === 401) {
+        // Wrong passcode: undo the message and show the popup again
+        history.pop();
+        mine.remove();
+        bubble.remove();
+        passcode = "";
+        input.value = text;
+        setReply(quoted);
+        button.disabled = false;
+        setLocked(true, "Wrong passcode, try again.");
+        return;
       }
+      if (!res.ok) throw new Error(data.error);
       const wantsQuote = /\[reply\]/i.test(data.text);
+      bubble.classList.remove("typing");
       fill(bubble, data.text.replace(/\[reply\]/gi, "").replace(/^\s*\(replying to "[^"]*"\)/i, ""));
       if (wantsQuote) addQuote(bubble, text.slice(0, 80));
       history.push({ role: "model", text: data.text });
+      if (UPSET.test(text)) scheduleNudge(0, nudgeRound);
     } catch (err) {
       history.pop();
+      bubble.classList.remove("typing");
       bubble.textContent = "Couldn’t send: " + err.message;
     }
-    bubble.classList.remove("typing");
     button.disabled = false;
+    input.focus();
   });
+
+  setLocked(true);
 </script>
 </body>
 </html>
